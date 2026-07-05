@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Topic 31·32 플래시카드 — 프로젝트 학습 & 자기주도학습</title>
+<style>
+  :root{
+    --bg:#faf7ef;
+    --surface:#fffdf6;
+    --ink:#1f2a24;
+    --sub:#5c6b61;
+    --green:#2e7d5b;
+    --green-deep:#1d5c41;
+    --green-soft:#e3f0e8;
+    --amber:#c98a2d;
+    --amber-soft:#f7ecd9;
+    --line:#e2ddce;
+    --radius:18px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{
+    font-family:'Apple SD Gothic Neo','Noto Sans KR','Malgun Gothic',sans-serif;
+    background:var(--bg);
+    color:var(--ink);
+    min-height:100vh;
+    display:flex;
+    justify-content:center;
+    padding:24px 16px 48px;
+  }
+  .app{width:100%;max-width:560px;}
+  header{text-align:center;margin-bottom:18px;}
+  .eyebrow{
+    display:inline-block;
+    font-size:12px;letter-spacing:.14em;font-weight:700;
+    color:var(--green);
+    background:var(--green-soft);
+    padding:5px 14px;border-radius:999px;margin-bottom:10px;
+  }
+  h1{font-size:21px;font-weight:800;line-height:1.35;}
+  h1 .accent{color:var(--green);}
+
+  .filters{display:flex;gap:8px;justify-content:center;margin:16px 0 12px;flex-wrap:wrap;}
+  .chip{
+    border:1.5px solid var(--line);
+    background:var(--surface);
+    color:var(--sub);
+    font-size:13px;font-weight:700;
+    padding:7px 15px;border-radius:999px;cursor:pointer;
+    transition:all .15s;
+  }
+  .chip.active{background:var(--green);border-color:var(--green);color:#fff;}
+
+  .progress-wrap{margin:6px 2px 14px;}
+  .progress-meta{display:flex;justify-content:space-between;font-size:12px;color:var(--sub);font-weight:600;margin-bottom:5px;}
+  .bar{height:6px;background:var(--line);border-radius:999px;overflow:hidden;}
+  .bar-fill{height:100%;background:linear-gradient(90deg,var(--green),#4aa87e);border-radius:999px;transition:width .25s;}
+
+  .card-stage{perspective:1200px;margin-bottom:14px;}
+  .card{
+    position:relative;width:100%;min-height:330px;
+    transform-style:preserve-3d;
+    transition:transform .45s cubic-bezier(.4,.1,.2,1);
+    cursor:pointer;
+  }
+  .card.flipped{transform:rotateY(180deg);}
+  .face{
+    position:absolute;inset:0;
+    backface-visibility:hidden;-webkit-backface-visibility:hidden;
+    background:var(--surface);
+    border:1.5px solid var(--line);
+    border-radius:var(--radius);
+    box-shadow:0 6px 18px rgba(46,74,58,.08);
+    padding:26px 24px 54px;
+    display:flex;flex-direction:column;
+    overflow-y:auto;
+  }
+  .face.back{transform:rotateY(180deg);}
+  .face-tag{
+    align-self:flex-start;
+    font-size:11px;font-weight:800;letter-spacing:.1em;
+    padding:4px 11px;border-radius:999px;margin-bottom:14px;
+  }
+  .front .face-tag{background:var(--amber-soft);color:var(--amber);}
+  .back .face-tag{background:var(--green-soft);color:var(--green-deep);}
+  .topic-label{font-size:12px;color:var(--sub);font-weight:700;margin-bottom:8px;}
+  .q{font-size:18px;font-weight:800;line-height:1.55;flex:1;display:flex;align-items:center;}
+  .a{font-size:15px;line-height:1.75;flex:1;}
+  .a b{color:var(--green-deep);}
+  .a .hl{background:linear-gradient(transparent 62%, #ffe9a8 62%);font-weight:700;}
+  .a ul{list-style:none;margin-top:2px;}
+  .a li{padding-left:20px;position:relative;margin-bottom:7px;}
+  .a li::before{content:"";position:absolute;left:4px;top:9px;width:7px;height:7px;border-radius:50%;background:var(--green);}
+  .mnemonic{
+    margin-top:12px;background:var(--amber-soft);
+    border-left:4px solid var(--amber);
+    border-radius:8px;padding:9px 12px;
+    font-size:13px;font-weight:700;color:#7a5417;
+  }
+  .flip-hint{
+    position:absolute;bottom:14px;left:0;right:0;
+    text-align:center;font-size:12px;color:var(--sub);
+  }
+  .known-badge{
+    position:absolute;top:18px;right:18px;
+    font-size:11px;font-weight:800;
+    padding:4px 10px;border-radius:999px;
+    display:none;
+  }
+  .known-badge.ok{display:block;background:var(--green-soft);color:var(--green-deep);}
+  .known-badge.no{display:block;background:#fdeaea;color:#b23b3b;}
+
+  .mark-row{display:flex;gap:10px;margin-bottom:12px;}
+  .mark-btn{
+    flex:1;padding:13px 0;border-radius:14px;
+    font-size:15px;font-weight:800;cursor:pointer;
+    border:1.5px solid var(--line);background:var(--surface);
+    transition:all .15s;
+  }
+  .mark-btn.know.on{background:var(--green);border-color:var(--green);color:#fff;}
+  .mark-btn.dunno.on{background:#c85454;border-color:#c85454;color:#fff;}
+
+  .nav-row{display:flex;gap:10px;align-items:center;}
+  .nav-btn{
+    flex:1;padding:13px 0;border-radius:14px;
+    font-size:15px;font-weight:800;cursor:pointer;
+    border:none;background:var(--green-deep);color:#fff;
+  }
+  .nav-btn:disabled{opacity:.35;cursor:default;}
+  .shuffle-btn{
+    padding:13px 18px;border-radius:14px;cursor:pointer;
+    border:1.5px solid var(--green);background:var(--surface);
+    color:var(--green);font-size:14px;font-weight:800;
+  }
+  .review-btn{
+    width:100%;margin-top:12px;padding:12px 0;
+    border-radius:14px;cursor:pointer;
+    border:1.5px dashed var(--amber);background:var(--amber-soft);
+    color:#7a5417;font-size:14px;font-weight:800;
+  }
+  .empty{
+    text-align:center;padding:60px 20px;color:var(--sub);
+    background:var(--surface);border:1.5px dashed var(--line);
+    border-radius:var(--radius);font-weight:600;
+  }
+  @media (prefers-reduced-motion:reduce){
+    .card{transition:none;}
+    .bar-fill{transition:none;}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <span class="eyebrow">TOPIC 31 · 32 — 교수방법</span>
+    <h1>프로젝트 학습<span class="accent">(킬패트릭)</span> &<br>자기주도학습<span class="accent">(노울즈)</span></h1>
+  </header>
+
+  <div class="filters" id="filters">
+    <button class="chip active" data-filter="all">전체</button>
+    <button class="chip" data-filter="t31">Topic 31</button>
+    <button class="chip" data-filter="t32">Topic 32</button>
+  </div>
+
+  <div class="progress-wrap">
+    <div class="progress-meta">
+      <span id="counter">1 / 1</span>
+      <span id="score">알아요 0 · 모르겠어요 0</span>
+    </div>
+    <div class="bar"><div class="bar-fill" id="barFill"></div></div>
+  </div>
+
+  <div id="stageWrap">
+    <div class="card-stage">
+      <div class="card" id="card">
+        <div class="face front">
+          <span class="known-badge" id="badgeF"></span>
+          <span class="face-tag">QUESTION</span>
+          <div class="topic-label" id="topicF"></div>
+          <div class="q" id="qText"></div>
+          <div class="flip-hint">카드를 탭하면 답이 보여요</div>
+        </div>
+        <div class="face back">
+          <span class="known-badge" id="badgeB"></span>
+          <span class="face-tag">ANSWER</span>
+          <div class="topic-label" id="topicB"></div>
+          <div class="a" id="aText"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="mark-row">
+      <button class="mark-btn know" id="btnKnow">✓ 알아요</button>
+      <button class="mark-btn dunno" id="btnDunno">✗ 모르겠어요</button>
+    </div>
+    <div class="nav-row">
+      <button class="nav-btn" id="btnPrev">← 이전</button>
+      <button class="nav-btn" id="btnNext">다음 →</button>
+      <button class="shuffle-btn" id="btnShuffle">🔀</button>
+    </div>
+    <button class="review-btn" id="btnReview">모르겠는 카드만 복습하기</button>
+  </div>
+
+  <div class="empty" id="emptyMsg" style="display:none;">
+    복습할 카드가 없어요. 전부 알고 계시네요! 🎉
+  </div>
+</div>
+
+<script>
+const CARDS = [
+  // ─── Topic 31 프로젝트 학습 ───
+  {t:"t31", topic:"Topic 31 · 프로젝트 학습(킬패트릭)",
+   q:"프로젝트 학습(구안법)의 기본 개념은?",
+   a:`<span class="hl">실생활과 관련된 주제</span>를 <b>학습자 스스로 선정</b>하여 수행하면서 <span class="hl">구체적인 결과물(산출물)</span>을 만들어 내는 교수방법이다.
+      <div class="mnemonic">핵심 3요소: 실생활 · 스스로 선정 · 산출물</div>`},
+  {t:"t31", topic:"Topic 31 · 프로젝트 학습(킬패트릭)",
+   q:"프로젝트 학습의 절차 4단계는?",
+   a:`<b>목표 설정 → 계획 → 실행 → 평가</b>
+      <div class="mnemonic">청킹: "목·계·실·평"</div>`},
+  {t:"t31", topic:"Topic 31 · 프로젝트 학습(킬패트릭)",
+   q:"절차 ① '목표 설정' 단계에서 하는 일은?",
+   a:`학습자 <b>스스로</b> 학습 주제나 문제를 <span class="hl">선택</span>한다.
+      <ul><li>예: 조원들과의 토의를 통해 운동장 쓰레기 문제를 주제(목표)로 선택</li></ul>`},
+  {t:"t31", topic:"Topic 31 · 프로젝트 학습(킬패트릭)",
+   q:"절차 ② '계획' 단계에서 하는 일은?",
+   a:`목표를 효율적으로 수행할 수 있는 <span class="hl">수단과 방법을 선정하고 결정</span>한다.
+      <ul><li>예: 설문조사 실시 결정, 타 학교 사례 분석 결정</li></ul>`},
+  {t:"t31", topic:"Topic 31 · 프로젝트 학습(킬패트릭)",
+   q:"절차 ③ '실행' 단계에서 학습자와 교사의 역할은?",
+   a:`학습자는 계획에 따라 <span class="hl">실제적인 수행</span>을 하고, 교사는 <b>환경 조성을 돕는다</b>.
+      <ul><li>예: 쓰레기통 설치 결정 → 준비 → 홍보 캠페인 실시</li></ul>`},
+  {t:"t31", topic:"Topic 31 · 프로젝트 학습(킬패트릭)",
+   q:"절차 ④ '평가' 단계에서 실시하는 평가는? (4가지)",
+   a:`<span class="hl">결과물에 대해 발표</span>하고,
+      <ul><li>학습자 <b>자기평가</b></li><li>학습자 간 <b>상호평가</b></li><li><b>교사평가</b></li></ul>를 실시한다.`},
+  {t:"t31", topic:"Topic 31 · 프로젝트 학습(킬패트릭)",
+   q:"프로젝트 학습의 특징 4가지는?",
+   a:`<ul>
+      <li>주제/문제는 <b>학습자가 직접 선정</b>하며 <span class="hl">실제적 주제·문제</span>로 선정</li>
+      <li>계획과 실행이 <b>학습자 자율적</b>으로 이루어짐</li>
+      <li>전 과정을 스스로 결정하므로 <span class="hl">학습에 대한 학습자의 책임</span> 강조</li>
+      <li><b>구체적인 산출물</b>이 형성됨</li></ul>
+      <div class="mnemonic">직접 선정 · 자율 · 책임 · 산출물</div>`},
+  {t:"t31", topic:"Topic 31 · 프로젝트 학습(킬패트릭)",
+   q:"프로젝트 학습의 장점 4가지는?",
+   a:`<ul>
+      <li>실생활 속 문제를 직접 해결 → <span class="hl">학교생활과 실생활 연계</span></li>
+      <li>전 과정에 주도적 참여 → <span class="hl">학습 동기 유발</span></li>
+      <li><b>자발적·능동적 학습</b> 촉진</li>
+      <li>협동적 문제해결 → <span class="hl">사회성과 민주적 생활 태도</span> 함양</li></ul>`},
+  {t:"t31", topic:"Topic 31 · 프로젝트 학습(킬패트릭)",
+   q:"프로젝트 학습의 단점 2가지는?",
+   a:`<ul>
+      <li>학습자의 자율적 활동 → <span class="hl">수업이 무질서</span>해질 수 있음</li>
+      <li>문제 해결 중심 학습 → <span class="hl">교과 지식의 체계적인 학습이 어려움</span></li></ul>`},
+  {t:"t31", topic:"Topic 31 · 프로젝트 학습(킬패트릭)",
+   q:"문제해결학습 vs 프로젝트학습, 두 가지 차이점은?",
+   a:`<ul>
+      <li><b>주제 선정:</b> 문제해결학습은 교사가 선정해 줄 수도 있지만, 프로젝트학습은 <span class="hl">실생활 관련 주제를 학습자가 직접 선정</span></li>
+      <li><b>초점:</b> 문제해결학습은 <span class="hl">'문제 해결 과정'</span>에 초점, 프로젝트학습은 <span class="hl">'구체적인 해결책(산출물)'</span>에 목표</li></ul>
+      <div class="mnemonic">과정 중심 = 문제해결 / 산출물 중심 = 프로젝트</div>`},
+
+  // ─── Topic 32 자기주도학습 ───
+  {t:"t32", topic:"Topic 32 · 자기주도학습(노울즈)",
+   q:"자기주도학습의 기본 개념은?",
+   a:`학습 목표·수준·내용·방법·평가 등 <span class="hl">학습의 전 과정을 학습자 스스로 결정</span>하는 학습방법이다.
+      <ul><li>예: 수학 문제를 며칠 안에, 몇 문제를 풀 것인지, 어떻게 평가할 것인지 스스로 결정·실행</li></ul>`},
+  {t:"t32", topic:"Topic 32 · 자기주도학습(노울즈)",
+   q:"자기주도학습의 필요성 3가지는?",
+   a:`<ul>
+      <li><b>교육 본연의 임무</b>인 자기주도 학습 능력의 신장</li>
+      <li>인간은 누구나 자기주도적 성향 → <b>인간 본성의 존중</b></li>
+      <li>고교학점제·무학년제 등 <b>교육 구조의 변화</b>에 따라 중요성 증가</li></ul>
+      <div class="mnemonic">청킹: "본(연)·본(성)·구조"</div>`},
+  {t:"t32", topic:"Topic 32 · 자기주도학습(노울즈)",
+   q:"자기주도적 학습능력 증진 방안 4가지는?",
+   a:`<ul>
+      <li><span class="hl">학생 참여형 수업 활성화</span> → 주도적으로 학습하는 경험 제공</li>
+      <li><span class="hl">교육 내용 축소</span> → 수업시간 일정 비율을 자기주도 학습 시간으로</li>
+      <li><span class="hl">평가 개별화</span> → 학습자마다 목표·속도 다르게 설정</li>
+      <li><span class="hl">평가 자율화</span> → 자신이 설정한 목표·속도에 맞춰 자발적 평가</li></ul>`},
+  {t:"t32", topic:"Topic 32 · 자기주도학습(노울즈)",
+   q:"증진 방안 중 '평가 개별화'와 '평가 자율화'의 차이는? (활용 평가 유형 포함)",
+   a:`<ul>
+      <li><b>개별화:</b> 학습자마다 <span class="hl">다르게 설정된 기준</span>으로 평가 → <b>성장참조평가, 능력참조평가</b> 활용</li>
+      <li><b>자율화:</b> 학습자가 <span class="hl">스스로 설정한 기준</span>에 따라 자발적으로 평가 → <b>자기평가</b> 활용</li></ul>
+      <div class="mnemonic">개별화 = 기준이 다르다 / 자율화 = 내가 평가한다</div>`},
+];
+
+let filter = "all";
+let deck = [];
+let idx = 0;
+let reviewMode = false;
+const marks = new Array(CARDS.length).fill(null); // 'know' | 'dunno' | null
+
+const card = document.getElementById('card');
+const qText = document.getElementById('qText');
+const aText = document.getElementById('aText');
+const topicF = document.getElementById('topicF');
+const topicB = document.getElementById('topicB');
+const counter = document.getElementById('counter');
+const score = document.getElementById('score');
+const barFill = document.getElementById('barFill');
+const badgeF = document.getElementById('badgeF');
+const badgeB = document.getElementById('badgeB');
+const btnKnow = document.getElementById('btnKnow');
+const btnDunno = document.getElementById('btnDunno');
+const btnPrev = document.getElementById('btnPrev');
+const btnNext = document.getElementById('btnNext');
+const stageWrap = document.getElementById('stageWrap');
+const emptyMsg = document.getElementById('emptyMsg');
+const btnReview = document.getElementById('btnReview');
+
+function buildDeck(){
+  deck = CARDS.map((c,i)=>i).filter(i=>{
+    if(filter!=="all" && CARDS[i].t!==filter) return false;
+    if(reviewMode && marks[i]!=="dunno") return false;
+    return true;
+  });
+  idx = 0;
+}
+
+function render(){
+  if(deck.length===0){
+    stageWrap.style.display='none';
+    emptyMsg.style.display='block';
+    counter.textContent = "0 / 0";
+    return;
+  }
+  stageWrap.style.display='block';
+  emptyMsg.style.display='none';
+
+  const ci = deck[idx];
+  const c = CARDS[ci];
+  card.classList.remove('flipped');
+  // 플립 애니메이션 중 뒷면 내용이 비치지 않도록 약간 지연 후 갱신
+  setTimeout(()=>{
+    qText.innerHTML = c.q;
+    aText.innerHTML = c.a;
+    topicF.textContent = c.topic;
+    topicB.textContent = c.topic;
+    updateMarkUI(ci);
+  }, card.classList.contains('flipped')?200:0);
+  qText.innerHTML = c.q;
+  aText.innerHTML = c.a;
+  topicF.textContent = c.topic;
+  topicB.textContent = c.topic;
+  updateMarkUI(ci);
+
+  counter.textContent = `${idx+1} / ${deck.length}`;
+  barFill.style.width = `${((idx+1)/deck.length)*100}%`;
+  const k = marks.filter(m=>m==='know').length;
+  const d = marks.filter(m=>m==='dunno').length;
+  score.textContent = `알아요 ${k} · 모르겠어요 ${d}`;
+  btnPrev.disabled = idx===0;
+  btnNext.disabled = idx===deck.length-1;
+  btnReview.textContent = reviewMode ? "전체 카드로 돌아가기" : "모르겠는 카드만 복습하기";
+}
+
+function updateMarkUI(ci){
+  const m = marks[ci];
+  btnKnow.classList.toggle('on', m==='know');
+  btnDunno.classList.toggle('on', m==='dunno');
+  [badgeF,badgeB].forEach(b=>{
+    b.className='known-badge';
+    if(m==='know'){b.classList.add('ok');b.textContent='알아요 ✓';}
+    else if(m==='dunno'){b.classList.add('no');b.textContent='복습 필요';}
+  });
+}
+
+card.addEventListener('click', ()=> card.classList.toggle('flipped'));
+
+// 마킹은 이동과 분리 — 표시만 하고 카드는 그대로 유지
+btnKnow.addEventListener('click', ()=>{
+  const ci = deck[idx];
+  marks[ci] = marks[ci]==='know' ? null : 'know';
+  updateMarkUI(ci); render();
+});
+btnDunno.addEventListener('click', ()=>{
+  const ci = deck[idx];
+  marks[ci] = marks[ci]==='dunno' ? null : 'dunno';
+  updateMarkUI(ci); render();
+});
+
+btnPrev.addEventListener('click', ()=>{ if(idx>0){idx--; render();} });
+btnNext.addEventListener('click', ()=>{ if(idx<deck.length-1){idx++; render();} });
+
+document.getElementById('btnShuffle').addEventListener('click', ()=>{
+  for(let i=deck.length-1;i>0;i--){
+    const j = Math.floor(Math.random()*(i+1));
+    [deck[i],deck[j]]=[deck[j],deck[i]];
+  }
+  idx=0; render();
+});
+
+btnReview.addEventListener('click', ()=>{
+  reviewMode = !reviewMode;
+  buildDeck(); render();
+});
+
+document.getElementById('filters').addEventListener('click', e=>{
+  const chip = e.target.closest('.chip');
+  if(!chip) return;
+  document.querySelectorAll('.chip').forEach(c=>c.classList.remove('active'));
+  chip.classList.add('active');
+  filter = chip.dataset.filter;
+  reviewMode = false;
+  buildDeck(); render();
+});
+
+buildDeck(); render();
+</script>
+</body>
+</html>
